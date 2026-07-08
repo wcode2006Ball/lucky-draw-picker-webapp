@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎉 Lucky Draw Picker</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --accent: #f59e0b;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            resize: none;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.1s, box-shadow 0.3s;
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #display-box {
+            margin: 25px 0;
+            padding: 20px;
+            background: #0f172a;
+            border-radius: 15px;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border: 2px dashed #334155;
+            transition: all 0.3s;
+        }
+
+        .shuffling {
+            color: var(--accent);
+            scale: 1.05;
+        }
+
+        .winner {
+            color: #10b981;
+            font-size: 2.5rem !important;
+            animation: celebrate 0.5s ease infinite alternate;
+            border-color: #10b981 !important;
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .history-section {
+            margin-top: 25px;
+            text-align: left;
+            border-top: 1px solid #334155;
+            padding-top: 20px;
+        }
+
+        .history-section h3 {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #94a3b8;
+        }
+
+        #history-list {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        #history-list li {
+            background: #334155;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎉 Lucky Draw Picker</h1>
+    
+    <textarea id="names-input" placeholder="Enter names here (one per line or separated by commas)...">Alice
+Bob
+Charlie
+Diana
+Ethan
+Fiona</textarea>
+
+    <button class="btn" id="draw-btn" onclick="startDraw()">Draw a Winner!</button>
+
+    <div id="display-box">Ready to Draw!</div>
+
+    <div class="stats-container">
+        <span id="remaining-count">Entries: 6</span>
+        <a href="#" onclick="resetApp()" style="color: #ef4444; text-decoration: none; font-weight: bold;">Reset All</a>
+    </div>
+
+    <div class="history-section">
+        <h3>Previous Winners</h3>
+        <ul id="history-list"></ul>
+    </div>
+</div>
+
+<script>
+    let remainingNames = [];
+    const inputEl = document.getElementById('names-input');
+    const drawBtn = document.getElementById('draw-btn');
+    const displayBox = document.getElementById('display-box');
+    const historyList = document.getElementById('history-list');
+    const remainingCountEl = document.getElementById('remaining-count');
+
+    // Parse input into an array of names
+    function getNamesFromInput() {
+        return inputEl.value
+            .split(/[\n,]+/)
+            .map(name => name.trim())
+            .filter(name => name.length > 0);
+    }
+
+    // Monitor typing to update the count dynamically
+    inputEl.addEventListener('input', () => {
+        if (!drawBtn.disabled || displayBox.classList.contains('winner') || displayBox.textContent === 'Ready to Draw!') {
+            const currentNames = getNamesFromInput();
+            remainingCountEl.textContent = `Entries: ${currentNames.length}`;
+            remainingNames = []; // Force reload on next click if they edited text
+        }
+    });
+
+    function startDraw() {
+        // If pool is empty, populate it from the text box
+        if (remainingNames.length === 0) {
+            remainingNames = getNamesFromInput();
+            if (remainingNames.length === 0) {
+                alert('Please enter some names first!');
+                return;
+            }
+            // Lock input during the drawing session loop
+            inputEl.disabled = true;
+        }
+
+        drawBtn.disabled = true;
+        displayBox.className = 'shuffling';
+        
+        let shuffles = 0;
+        const totalShuffles = 25; // Duration of shuffle effect
+        const shuffleInterval = setInterval(() => {
+            const randomIndex = Math.floor(Math.random() * remainingNames.length);
+            displayBox.textContent = remainingNames[randomIndex];
+            shuffles++;
+
+            if (shuffles >= totalShuffles) {
+                clearInterval(shuffleInterval);
+                finalizeWinner();
+            }
+        }, 80);
+    }
+
+    function finalizeWinner() {
+        const winnerIndex = Math.floor(Math.random() * remainingNames.length);
+        const winner = remainingNames[winnerIndex];
+
+        // Remove winner from the active pool
+        remainingNames.splice(winnerIndex, 1);
+
+        // UI Updates
+        displayBox.textContent = `🏆 ${winner} 🏆`;
+        displayBox.className = 'winner';
+        
+        // Add to history
+        const li = document.createElement('li');
+        li.textContent = winner;
+        historyList.appendChild(li);
+
+        // Update remaining counts
+        remainingCountEl.textContent = `Remaining: ${remainingNames.length}`;
+
+        // Enable button if names are left
+        if (remainingNames.length > 0) {
+            drawBtn.disabled = false;
+        } else {
+            displayBox.textContent = `🏆 ${winner} (Last One!)`;
+            remainingCountEl.textContent = "All names drawn!";
+        }
+    }
+
+    function resetApp() {
+        remainingNames = [];
+        inputEl.disabled = false;
+        drawBtn.disabled = false;
+        displayBox.textContent = 'Ready to Draw!';
+        displayBox.className = '';
+        historyList.innerHTML = '';
+        const currentNames = getNamesFromInput();
+        remainingCountEl.textContent = `Entries: ${currentNames.length}`;
+    }
+</script>
+
+</body>
+</html>
